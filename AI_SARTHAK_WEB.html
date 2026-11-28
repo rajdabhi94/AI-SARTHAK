@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI-સાર્થક</title>
+    <!-- ગુજરાતી જોડાક્ષરો અને ચિન્હો સચોટ દેખાય તે માટે Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mukta+Vaani:wght@400;600;700;800&family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- MediaPipe Hands Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js" crossorigin="anonymous"></script>
+</head>
+<body style="margin:0; padding:0; background:#090d16;">
+
+<!-- ==========================================================================
+     બ્લોગમાં એડ કરવા માટે: આ <div id="aisarthak-root"> થી </script> સુધીનો ભાગ
+     અથવા આખી ફાઈલ સીધી બ્રાઉઝર/બ્લોગમાં વાપરી શકાય છે.
+     ========================================================================== -->
+<div id="aisarthak-root">
+    <style>
+        /* બ્લોગની થીમ સાથે કોઈ ટકરાવ ન થાય તે માટે 100% Scoped CSS */
+        #aisarthak-root {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            min-height: 520px;
+            background: #0b1120;
+            color: #f8fafc;
+            font-family: 'Mukta Vaani', 'Noto Sans Gujarati', 'Nirmala UI', 'Shruti', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+            box-sizing: border-box;
+        }
+        #aisarthak-root *, #aisarthak-root *::before, #aisarthak-root *::after {
+            box-sizing: border-box;
+            font-family: 'Mukta Vaani', 'Noto Sans Gujarati', 'Nirmala UI', 'Shruti', sans-serif;
+        }
+
+        #aisarthak-video { display: none; }
+
+        #aisarthak-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* SOS લાલ ફ્લેશ બોર્ડર */
+        #aisarthak-root.sos-active {
+            animation: aisarthak-sos-flash 0.5s infinite alternate;
+        }
+        @keyframes aisarthak-sos-flash {
+            from { box-shadow: inset 0 0 0 8px rgba(239, 68, 68, 0.95); }
+            to { box-shadow: inset 0 0 0 18px rgba(220, 38, 38, 0.35); }
+        }
+
+        /* ટોપ હેડર HUD */
+        #aisarthak-topbar {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            z-index: 20;
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+            padding: 8px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .ais-brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .ais-title {
+            margin: 0;
+            font-size: clamp(20px, 3vw, 28px);
+            font-weight: 800;
+            color: #38bdf8;
+            line-height: 1.15;
+        }
+
+        .ais-net-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+        .ais-net-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+        .ais-net-dot.offline { background: #fb923c; }
+
+        .ais-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ais-btn {
+            appearance: none;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            background: rgba(30, 41, 59, 0.88);
+            color: #e2e8f0;
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: clamp(12px, 1.8vw, 14px);
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1.2;
+            transition: all 0.15s ease;
+        }
+        .ais-btn:hover { background: rgba(51, 65, 85, 0.95); }
+        .ais-btn.active {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+        .ais-btn-warn {
+            background: rgba(180, 83, 9, 0.85);
+            border-color: #f59e0b;
+            color: #fef3c7;
+        }
+
+        /* બોટમ વાક્ય અને પ્રોગ્રેસ બાર */
+        #aisarthak-bottom {
+            position: absolute;
+            left: 14px; right: 14px; bottom: 14px;
+            z-index: 20;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 2px solid #22c55e;
+            border-radius: 14px;
+            padding: 12px 16px 10px 16px;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        #aisarthak-bottom.sos {
+            background: rgba(127, 29, 29, 0.92);
+            border-color: #ef4444;
+        }
+
+        .ais-output-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        #aisarthak-text {
+            font-size: clamp(18px, 3vw, 30px);
+            font-weight: 700;
+            color: #4ade80;
+            line-height: 1.35;
+            word-break: break-word;
+        }
+        #aisarthak-text.idle { color: #94a3b8; font-weight: 600; }
+        #aisarthak-text.sos { color: #fecaca; }
+
+        #aisarthak-pct {
+            font-size: clamp(16px, 2.5vw, 24px);
+            font-weight: 800;
+            color: #38bdf8;
+            min-width: 54px;
+            text-align: right;
+        }
+
+        .ais-progress-track {
+            width: 100%;
+            height: 10px;
+            background: #334155;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        #aisarthak-progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #00c8ff;
+            transition: width 0.06s linear;
+        }
+        #aisarthak-progress-fill.done { background: #22c55e; }
+
+        /* ગાઈડ પેનલ */
+        #aisarthak-guide {
+            position: absolute;
+            top: 72px;
+            right: 14px;
+            width: min(360px, calc(100% - 28px));
+            max-height: calc(100% - 200px);
+            overflow-y: auto;
+            z-index: 25;
+            background: rgba(15, 23, 42, 0.94);
+            border: 2px solid #facc15;
+            border-radius: 12px;
+            padding: 14px;
+            display: none;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        #aisarthak-guide.open { display: block; }
+        #aisarthak-guide h3 {
+            margin: 0 0 8px 0;
+            font-size: 17px;
+            color: #facc15;
+        }
+        #aisarthak-guide ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        /* સ્ટાર્ટ સ્ક્રીન */
+        #aisarthak-start {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            background: rgba(9, 13, 22, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+        .ais-start-title {
+            font-size: clamp(32px, 6vw, 52px);
+            font-weight: 800;
+            color: #38bdf8;
+            margin: 0 0 10px 0;
+        }
+        .ais-start-desc {
+            font-size: clamp(16px, 2.5vw, 20px);
+            color: #cbd5e1;
+            max-width: 560px;
+            margin: 0 0 22px 0;
+            line-height: 1.5;
+        }
+        .ais-start-btn {
+            appearance: none;
+            border: none;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #052e16;
+            font-size: clamp(18px, 3vw, 22px);
+            font-weight: 800;
+            padding: 14px 32px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
+        }
+        #aisarthak-status {
+            margin-top: 14px;
+            color: #fde047;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        /* મોબાઈલ માટે ખાસ એડજસ્ટમેન્ટ */
+        @media (max-width: 640px) {
+            #aisarthak-topbar { padding: 6px 8px; gap: 6px; }
+            .ais-btn { padding: 5px 8px; font-size: 12px; }
+            #aisarthak-bottom { left: 8px; right: 8px; bottom: 8px; padding: 10px 12px 8px 12px; }
+            #aisarthak-guide { top: 96px; right: 8px; width: calc(100% - 16px); }
+        }
+    </style>
+
+    <!-- સ્ટાર્ટ સ્ક્રીન -->
+    <div id="aisarthak-start">
+        <h1 class="ais-start-title">AI-સાર્થક</h1>
+        <p class="ais-start-desc">
+            દિવ્યાંગ સહાયક, બાળવાટિકા શિક્ષણ અને ગણિત સરવાળા માટેની સ્માર્ટ AI સિસ્ટમ.<br>
+            કેમેરા અને અવાજ શરૂ કરવા નીચેના બટન પર ક્લિક કરો.
+        </p>
+        <button class="ais-start-btn" onclick="aisStartApp()">▶ સિસ્ટમ શરૂ કરો</button>
+        <div id="aisarthak-status"></div>
+    </div>
+
+    <!-- ટોપ કંટ્રોલ બાર -->
+    <div id="aisarthak-topbar">
+        <div class="ais-brand-group">
+            <h2 class="ais-title">AI-સાર્થક</h2>
+            <span class="ais-net-badge">
+                <span id="ais-net-dot" class="ais-net-dot"></span>
+                <span id="ais-net-label">ONLINE</span>
+            </span>
+        </div>
+        <div class="ais-controls">
+            <button id="ais-btn-m1" class="ais-btn active" onclick="aisSetMode(1)">૧. દિવ્યાંગ</button>
+            <button id="ais-btn-m2" class="ais-btn" onclick="aisSetMode(2)">૨. બાળવાટિકા</button>
+            <button id="ais-btn-m3" class="ais-btn" onclick="aisSetMode(3)">૩. ગણિત</button>
+            <button id="ais-btn-kakko" class="ais-btn ais-btn-warn" style="display:none;" onclick="aisToggleKakko()">અંક (૦-૧૦)</button>
+            <button class="ais-btn" onclick="aisToggleGuide()">ગાઈડ</button>
+            <button class="ais-btn" onclick="aisSwitchCamera()">🔄 કેમેરા</button>
+            <button class="ais-btn" onclick="aisToggleFullscreen()">⛶ સ્ક્રીન</button>
+        </div>
+    </div>
+
+    <!-- ગાઈડ ઓવરલે -->
+    <div id="aisarthak-guide">
+        <h3>📌 મુખ્ય ઈશારા ગાઈડ</h3>
+        <div id="aisarthak-guide-body"></div>
+    </div>
+
+    <!-- કેમેરા અને ડ્રોઈંગ કેનવાસ -->
+    <video id="aisarthak-video" autoplay playsinline muted></video>
+    <canvas id="aisarthak-canvas" width="1280" height="720"></canvas>
+
+    <!-- બોટમ વાક્ય અને પ્રોગ્રેસ બાર -->
+    <div id="aisarthak-bottom">
+        <div class="ais-output-row">
+            <div id="aisarthak-text" class="idle">કેમેરા સામે હાથ રાખીને ઈશારો કરો...</div>
+            <div id="aisarthak-pct"></div>
+        </div>
+        <div class="ais-progress-track">
+            <div id="aisarthak-progress-fill"></div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        const rootEl = document.getElementById("aisarthak-root");
+        const videoEl = document.getElementById("aisarthak-video");
+        const canvasEl = document.getElementById("aisarthak-canvas");
+        const ctx = canvasEl.getContext("2d");
+        const statusEl = document.getElementById("aisarthak-status");
+        const textEl = document.getElementById("aisarthak-text");
+        const pctEl = document.getElementById("aisarthak-pct");
+        const fillEl = document.getElementById("aisarthak-progress-fill");
+        const bottomEl = document.getElementById("aisarthak-bottom");
+        const guideEl = document.getElementById("aisarthak-guide");
+        const guideBodyEl = document.getElementById("aisarthak-guide-body");
+        const kakkoBtn = document.getElementById("aisarthak-btn-kakko");
+
+        let currentMode = 1;
+        let balvatika2HType = "NUMBERS";
+        let facingMode = "user";
+        let activeStream = null;
+        let animFrameId = null;
+
+        const HOLD_SECONDS = 2.0;
+        const MISS_GRACE_MS = 300;
+        let currentGesture = "";
+        let gestureStartTime = performance.now();
+        let lastSeenTime = performance.now();
+        let lastSpoken = "";
+        let lastSpeakTime = 0;
+
+        // નેટવર્ક સ્ટેટસ અપડેટ
+        function updateNetworkUI() {
+            const online = navigator.onLine;
+            document.getElementById("ais-net-dot").className = "ais-net-dot" + (online ? "" : " offline");
+            document.getElementById("ais-net-label").innerText = online ? "ONLINE" : "OFFLINE";
+        }
+        window.addEventListener("online", updateNetworkUI);
+        window.addEventListener("offline", updateNetworkUI);
+        updateNetworkUI();
+
+        // ડેટા ડિક્શનરી (મોડ ૧, મોડ ૨, મોડ ૩)
+        const SIGN_1H = {
+            "00000": "થોભો, મહેરબાની કરીને રાહ જુઓ",
+            "10000": "Best of luck.",
+            "01000": "મારે એક પ્રશ્ન છે",
+            "00100": "કૃપા કરીને ધ્યાન આપો",
+            "00010": "હું બગિચામાં છોડને પાણી આપું?",
+            "00001": "Promise me.",
+            "11000": "આ દિશામાં જુઓ",
+            "10100": "Good morning.",
+            "10010": "I am thinking.",
+            "10001": "મને પછી કૉલ કરો",
+            "01100": "મને પાણી જોઈએ છે",
+            "01010": "આવતીકાલે હું શાળાએ નહીં આવી શકું",
+            "01001": "જબરદસ્ત",
+            "00110": "મારી તબિયત સારી નથી",
+            "00101": "મને આજે મજા નથી. હુ ઘરે જઈ શકુ",
+            "00011": "શુભ રાત્રિ",
+            "11100": "મને ખૂબ ભૂખ લાગી છે",
+            "11010": "Where is the Washroom.?",
+            "11001": "I am Genius.",
+            "10110": "મહેરબાની કરીને મને માફ કરો",
+            "10101": "I am busy.",
+            "10011": "Help me.",
+            "01110": "મારે ચિત્ર દોરવું છે",
+            "01101": "Excellent work.",
+            "01011": "મારી વાત ધ્યાનથી સાંભળો",
+            "00111": "Perfect, Everything is OK.",
+            "11110": "મહેરબાની કરીને અહીં આવો",
+            "11101": "મારે ઘરે જવું છે",
+            "11011": "શું તમે ઠીક છો?",
+            "10111": "Thank you so much.",
+            "01111": "Thank You Very Much For Visiting our AI SARTHAK Project.",
+            "11111": "Welcome to Our AI SARTHAK Project."
+        };
+
+        const SIGN_2H = {
+            "00000+00000": "સિસ્ટમ બંધ છે. સંપૂર્ણ શાંતિ.",
+            "10000+10000": "Give me two minutes please!",
+            "01100+01100": "There are four main directions!",
+            "11001+11001": "અમે બધા તમને ખૂબ પ્રેમ કરીએ છીએ.",
+            "11111+11111": "નમસ્તે. અમારા પ્રોજેક્ટની મુલાકાત લેવા બદલ આભાર.",
+            "01000+01000": "કૃપા કરીને બંને બાજુ ધ્યાનથી જુઓ."
+        };
+
+        const SIGN_TOTAL = {
+            1: "આ કામ માટે ફક્ત એક જ વ્યક્તિની જરૂર છે.",
+            3: "Let us try the third option.",
+            5: "બધા શાંતી જાળવો.",
+            7: "There are seven days in a week.",
+            9: "મારુ લેશન પૂરું થઈ ગયું છે."
+        };
+
+        const BALVATIKA_1H = {
+            "00000": "બધા બાળકો શાંત થઈ જાવ, અવાજ ન કરો.",
+            "10000": "ખૂબ સરસ! હવે ચિત્રમાં સુંદર કલર પૂરો.",
+            "01000": "ચાલો, બે હાથ જોડી આંખો બંધ કરી પ્રાર્થના શરૂ કરીએ.",
+            "00100": "બધા બાળકો બોર્ડ તરફ ધ્યાન આપો.",
+            "00010": "ચાલો, આપણે બગીચામાં છોડને પાણી પાઈએ.",
+            "00001": "હંમેશા સાચું બોલવું અને મિત્રોની મદદ કરવી.",
+            "11000": "દરરોજ સવારે વહેલા ઊઠીને માતા-પિતાને પ્રણામ કરો.",
+            "10100": "જમતા પહેલા અને પછી હાથ સાબુથી ધોવા.",
+            "10010": "આપણી શાળા અને વર્ગખંડ સ્વચ્છ રાખવો.",
+            "10001": "કચરો હંમેશા કચરાપેટીમાં જ નાખવો.",
+            "01100": "બધા બાળકો પોતાની જગ્યા પર બેસી જાવ.",
+            "01010": "લાઈનમાં શાંતિથી અને સીધા ચાલો.",
+            "01001": "શાબાશ! તમે ખૂબ જ સારું કામ કર્યું છે.",
+            "00110": "દરરોજ લીલા શાકભાજી અને ફળો ખાવા જોઈએ.",
+            "00101": "સમયસર નાસ્તો કરી લો અને પાણી પીવો.",
+            "00011": "સૂતા પહેલા દાંત સાફ કરીને સૂવું જોઈએ.",
+            "11100": "ચાલો, હવે આપણે બધા સાથે મળીને બાળગીત ગાઈએ.",
+            "11010": "શૌચાલયનો ઉપયોગ કર્યા પછી હાથ અવશ્ય ધોવા.",
+            "11001": "હું રોજ શાળાએ નિયમિત આવું છું.",
+            "10110": "ભૂલ થાય તો પ્રેમથી 'માફ કરશો' કહેવું.",
+            "10101": "તમારું પુસ્તક અને પાટી કાઢીને લખવા બેસો.",
+            "10011": "કોઈ મિત્ર મુશ્કેલીમાં હોય તો તેની મદદ કરો.",
+            "01110": "ચાલો, આજે આપણે સુંદર ચિત્ર દોરીએ.",
+            "01101": "ખૂબ ઉત્તમ! આવી જ રીતે મહેનત કરતા રહો.",
+            "01011": "શિક્ષક બોલે ત્યારે ધ્યાનથી સાંભળવું.",
+            "00111": "બધા પોતાની વસ્તુઓ દફ્તરમાં મૂકી દો.",
+            "11110": "ચાલો, હવે રમતના મેદાનમાં રમવા જઈએ.",
+            "11101": "ઘરે જઈને આજનું લેશન પૂરું કરવું.",
+            "11011": "નખ નિયમિત કાપવા અને સ્વચ્છ રહેવું.",
+            "10111": "કોઈ આપણને મદદ કરે તો 'આભાર' કહેવું.",
+            "01111": "પાણીનો બગાડ ન કરવો, નળ બંધ રાખવો.",
+            "11111": "બધા બાળકો પોતાની જગ્યા પર ઊભા થાવ."
+        };
+
+        const BALVATIKA_NUMBERS = {
+            0: "૦ - શૂન્ય",
+            1: "૧ - એકડે એક",
+            2: "૨ - બગડે બે",
+            3: "૩ - તગડે ત્રણ",
+            4: "૪ - ચોગડે ચાર",
+            5: "૫ - પાંચડે પાંચ",
+            6: "૬ - છગડે છ",
+            7: "૭ - સાતડે સાત",
+            8: "૮ - આઠડે આઠ",
+            9: "૯ - નવડે નવ",
+            10: "૧૦ - એકડે મીંડે દસ"
+        };
+
+        const BALVATIKA_KAKKO = {
+            "0,1": "ક - કમળનો ક", "0,2": "ખ - ખટારાનો ખ", "0,3": "ગ - ગણપતિનો ગ", "0,4": "ઘ - ઘરનો ઘ", "0,5": "ચ - ચકલીનો ચ",
+            "1,0": "છ - છત્રીનો છ", "1,1": "જ - જમરૂખનો જ", "1,2": "ઝ - ઝબલાનો ઝ", "1,3": "ટ - ટપાલીનો ટ", "1,4": "ઠ - ઠળિયાનો ઠ",
+            "1,5": "ડ - ડમરુનો ડ", "2,0": "ઢ - ઢગલાનો ઢ", "2,1": "ણ - ફેણનો ણ", "2,2": "ત - તલવારનો ત", "2,3": "થ - થડનો થ",
+            "2,4": "દ - દડાનો દ", "2,5": "ધ - ધજાનો ધ", "3,0": "ન - નગારાનો ન", "3,1": "પ - પતંગનો પ", "3,2": "ફ - ફટાકડાનો ફ",
+            "3,3": "બ - બકરીનો બ", "3,4": "ભ - ભમરડાનો ભ", "3,5": "મ - મરચાનો મ", "4,0": "ય - યતિનો ય", "4,1": "ર - રમકડાનો ર",
+            "4,2": "લ - લખોટીનો લ", "4,3": "વ - વહાણનો વ", "4,4": "શ - શરણાઈનો શ", "4,5": "ષ - ષટકોણનો ષ", "5,0": "સ - સસલાનો સ",
+            "5,1": "હ - હરણનો હ", "5,2": "ળ - નળનો ળ", "5,3": "ક્ષ - ક્ષત્રિયનો ક્ષ", "5,4": "જ્ઞ - યજ્ઞનો જ્ઞ"
+        };
+
+        const GUJ_MAP = { "0":"૦","1":"૧","2":"૨","3":"૩","4":"૪","5":"૫","6":"૬","7":"૭","8":"૮","9":"૯" };
+        function toGuj(n) {
+            return String(n).replace(/[0-9]/g, d => GUJ_MAP[d]);
+        }
+
+        // Web Audio API વડે SOS સાયરન (ઈન્ટરનેટ વગર પણ વાગે)
+        function playSOSSiren() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ac = new AudioCtx();
+                const now = ac.currentTime;
+                [1200, 850, 1200, 850].forEach((freq, idx) => {
+                    const osc = ac.createOscillator();
+                    const gain = ac.createGain();
+                    osc.frequency.value = freq;
+                    gain.gain.value = 0.18;
+                    osc.connect(gain);
+                    gain.connect(ac.destination);
+                    osc.start(now + idx * 0.18);
+                    osc.stop(now + (idx + 1) * 0.18);
+                });
+            } catch (e) {}
+        }
+
+        // ગુજરાતી અક્ષરોને દેવનાગરીમાં ફેરવી ઓફલાઈન ફોલબેક અવાજ
+        function gujaratiToDevanagari(text) {
+            let res = "";
+            for (let i = 0; i < text.length; i++) {
+                const code = text.charCodeAt(i);
+                res += (code >= 0x0A81 && code <= 0x0AFF) ? String.fromCharCode(code - 0x0180) : text[i];
+            }
+            return res;
+        }
+
+        let currentAudio = null;
+        function speakText(text, isSOS) {
+            if (isSOS) playSOSSiren();
+            if (!text || text.trim() === "") return;
+
+            const isGuj = /[\u0A80-\u0AFF]/.test(text);
+            const langCode = isGuj ? "gu" : "en";
+
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+
+            const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+            const guVoice = voices.find(v => v.lang.toLowerCase().startsWith("gu"));
+            const hiVoice = voices.find(v => v.lang.toLowerCase().startsWith("hi"));
+
+            if (isGuj && !guVoice && navigator.onLine) {
+                const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=gu&client=tw-ob`;
+                currentAudio = new Audio(url);
+                currentAudio.play().catch(() => {
+                    if (window.speechSynthesis) {
+                        const utt = new SpeechSynthesisUtterance(gujaratiToDevanagari(text));
+                        utt.voice = hiVoice || null;
+                        utt.lang = hiVoice ? hiVoice.lang : "hi-IN";
+                        utt.rate = 0.88;
+                        window.speechSynthesis.speak(utt);
+                    }
+                });
+                return;
+            }
+
+            if (window.speechSynthesis) {
+                const spoken = (isGuj && !guVoice) ? gujaratiToDevanagari(text) : text;
+                const utt = new SpeechSynthesisUtterance(spoken);
+                if (isGuj && guVoice) { utt.voice = guVoice; utt.lang = guVoice.lang; }
+                else if (isGuj && hiVoice) { utt.voice = hiVoice; utt.lang = hiVoice.lang; }
+                else { utt.lang = langCode === "gu" ? "gu-IN" : "en-US"; }
+                utt.rate = 0.92;
+                window.speechSynthesis.speak(utt);
+            }
+        }
+
+        // અંતર-આધારિત સચોટ આંગળી ઓળખ (ગમે તે ખૂણે કે નીચે હાથ હોય તો પણ પકડે)
+        function dist(a, b) {
+            return Math.hypot(a.x - b.x, a.y - b.y);
+        }
+
+        function detectFingersRobust(lm) {
+            const palmSize = Math.max(dist(lm[0], lm[9]), 1e-5);
+            const t = (dist(lm[4], lm[17]) > dist(lm[3], lm[17]) * 1.10 && dist(lm[4], lm[5]) > palmSize * 0.35) ? 1 : 0;
+            const i = (dist(lm[0], lm[8]) > dist(lm[0], lm[6]) * 1.08 && dist(lm[0], lm[8]) > dist(lm[0], lm[5]) * 1.20) ? 1 : 0;
+            const m = (dist(lm[0], lm[12]) > dist(lm[0], lm[10]) * 1.08 && dist(lm[0], lm[12]) > dist(lm[0], lm[9]) * 1.20) ? 1 : 0;
+            const r = (dist(lm[0], lm[16]) > dist(lm[0], lm[14]) * 1.08 && dist(lm[0], lm[16]) > dist(lm[0], lm[13]) * 1.20) ? 1 : 0;
+            const p = (dist(lm[0], lm[20]) > dist(lm[0], lm[18]) * 1.08 && dist(lm[0], lm[20]) > dist(lm[0], lm[17]) * 1.20) ? 1 : 0;
+            return [t, i, m, r, p];
+        }
+
+        function updateGuideContent() {
+            if (currentMode === 1) {
+                guideBodyEl.innerHTML = `<ul>
+                    <li><b>[1,1,1,1,1]</b> : Welcome to Our AI SARTHAK Project.</li>
+                    <li><b>[1,0,0,0,0]</b> : Best of luck.</li>
+                    <li><b>[0,1,1,0,0]</b> : મને પાણી જોઈએ છે</li>
+                    <li><b>[1,0,0,1,1]</b> : Help me.</li>
+                    <li><b>[0,0,0,0,0]</b> : થોભો, મહેરબાની કરીને રાહ જુઓ</li>
+                    <li><b>બંને હાથ [1,0,0,1,1]</b> : 🚨 SOS ઇમર્જન્સી એલર્ટ</li>
+                    <li><b>બંને હાથ [1,1,1,1,1]</b> : નમસ્તે / આભાર</li>
+                </ul>`;
+            } else if (currentMode === 2) {
+                guideBodyEl.innerHTML = `<ul>
+                    <li><b>૧ હાથ:</b> ૩૨ સામાન્ય સૂચનાઓ / સારી ટેવો</li>
+                    <li><b>૨ હાથ (અંકો):</b> ૦ (મુઠ્ઠી બંધ) થી ૧૦ અંકો</li>
+                    <li><b>૨ હાથ (કક્કો):</b> ઉપર <b>અંક/કક્કો</b> બટનથી બદલો → ક થી જ્ઞ</li>
+                    <li>ઉદા. (0,1)=ક, (0,2)=ખ ... (5,4)=જ્ઞ</li>
+                </ul>`;
+            } else {
+                guideBodyEl.innerHTML = `<ul>
+                    <li><b>ગણિત મોડ:</b> બે હાથની આંગળીઓનો સરવાળો</li>
+                    <li>ડાબા હાથની આંગળી + જમણા હાથની આંગળી</li>
+                    <li>ઉદા. ૩ આંગળી + ૪ આંગળી = ૭</li>
+                </ul>`;
+            }
+        }
+        updateGuideContent();
+
+        // MediaPipe Hands સેટઅપ
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${file}`
+        });
+        hands.setOptions({
+            maxNumHands: 4,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults((results) => {
+            canvasEl.width = videoEl.videoWidth || 1280;
+            canvasEl.height = videoEl.videoHeight || 720;
+            const w = canvasEl.width;
+            const h = canvasEl.height;
+
+            ctx.save();
+            ctx.clearRect(0, 0, w, h);
+            if (facingMode === "user") {
+                ctx.translate(w, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(results.image, 0, 0, w, h);
+
+            let detectedHands = [];
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const handData = results.multiHandLandmarks.map(lms => {
+                    const xs = lms.map(l => l.x);
+                    const ys = lms.map(l => l.y);
+                    const area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+                    const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
+                    return { area, cx, lms };
+                });
+
+                handData.sort((a, b) => b.area - a.area);
+                const mainHands = handData.slice(0, 2).sort((a, b) => a.cx - b.cx);
+
+                mainHands.forEach(item => {
+                    drawConnectors(ctx, item.lms, HAND_CONNECTIONS, { color: "#00FF88", lineWidth: 3 });
+                    drawLandmarks(ctx, item.lms, { color: "#FF3366", lineWidth: 1, radius: 4 });
+                    detectedHands.push(detectFingersRobust(item.lms));
+                });
+            }
+            ctx.restore();
+
+            // મોડ મુજબ લખાણ અને અવાજ નક્કી કરવો
+            let gesture = "";
+            let speechText = "";
+            let isSOS = false;
+
+            if (detectedHands.length === 1) {
+                const f1 = detectedHands[0];
+                const key1 = f1.join("");
+                const c1 = f1.reduce((a, b) => a + b, 0);
+                if (currentMode === 1) {
+                    gesture = SIGN_1H[key1] || "";
+                    speechText = gesture;
+                } else if (currentMode === 2) {
+                    gesture = BALVATIKA_1H[key1] || "";
+                    speechText = gesture;
+                } else {
+                    gesture = `હાથ ૧: ${toGuj(c1)} આંગળી  |  સરવાળો કરવા બીજો હાથ બતાવો`;
+                    speechText = "";
+                }
+            } else if (detectedHands.length === 2) {
+                const f1 = detectedHands[0];
+                const f2 = detectedHands[1];
+                const k1 = f1.join("");
+                const k2 = f2.join("");
+                const c1 = f1.reduce((a, b) => a + b, 0);
+                const c2 = f2.reduce((a, b) => a + b, 0);
+                const total = c1 + c2;
+
+                if (k1 === "10011" && k2 === "10011") {
+                    isSOS = true;
+                    gesture = "🚨 EMERGENCY SOS! PLEASE HELP! કૃપા કરીને મદદ કરો! 🚨";
+                    speechText = "Emergency! Please help me!";
+                } else if (currentMode === 1) {
+                    gesture = SIGN_2H[`${k1}+${k2}`] || SIGN_TOTAL[total] || "";
+                    speechText = gesture;
+                } else if (currentMode === 2) {
+                    if (balvatika2HType === "NUMBERS") {
+                        gesture = BALVATIKA_NUMBERS[total] || "";
+                    } else {
+                        gesture = BALVATIKA_KAKKO[`${c1},${c2}`] || `કક્કો: (${toGuj(c1)}, ${toGuj(c2)})`;
+                    }
+                    speechText = gesture;
+                } else {
+                    gesture = `સરવાળો:  ${toGuj(c1)}  +  ${toGuj(c2)}  =  ${toGuj(total)}   (${c1} + ${c2} = ${total})`;
+                    speechText = `${c1} વત્તા ${c2} બરાબર ${total}`;
+                }
+            }
+
+            // ૨-સેકન્ડ હોલ્ડ ટાઈમર (ફ્લિકર ટોલરન્સ સાથે)
+            const now = performance.now();
+            let progress = 0;
+
+            if (gesture !== "") {
+                lastSeenTime = now;
+                if (gesture !== currentGesture) {
+                    currentGesture = gesture;
+                    gestureStartTime = now;
+                } else {
+                    const holdSec = (now - gestureStartTime) / 1000.0;
+                    progress = Math.min(holdSec / HOLD_SECONDS, 1.0);
+                    if (holdSec >= HOLD_SECONDS && speechText !== "") {
+                        if (gesture !== lastSpoken || (now - lastSpeakTime) > 5000) {
+                            lastSpoken = gesture;
+                            lastSpeakTime = now;
+                            speakText(speechText, isSOS);
+                        }
+                    }
+                }
+            } else if ((now - lastSeenTime) > MISS_GRACE_MS) {
+                currentGesture = "";
+            }
+
+            // UI અપડેટ
+            rootEl.classList.toggle("sos-active", isSOS);
+            bottomEl.classList.toggle("sos", isSOS);
+
+            if (gesture !== "") {
+                textEl.innerText = gesture;
+                textEl.className = isSOS ? "sos" : "";
+                pctEl.innerText = speechText ? `${Math.round(progress * 100)}%` : "";
+                fillEl.style.width = `${progress * 100}%`;
+                fillEl.className = progress >= 1.0 ? "done" : "";
+            } else {
+                textEl.innerText = "કેમેરા સામે હાથ રાખીને ઈશારો કરો...";
+                textEl.className = "idle";
+                pctEl.innerText = "";
+                fillEl.style.width = "0%";
+                fillEl.className = "";
+            }
+        });
+
+        async function startCameraStream() {
+            if (activeStream) {
+                activeStream.getTracks().forEach(t => t.stop());
+            }
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+
+            activeStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false
+            });
+            videoEl.srcObject = activeStream;
+            await videoEl.play();
+
+            let processing = false;
+            async function processLoop() {
+                if (videoEl.readyState >= 2 && !processing) {
+                    processing = true;
+                    try { await hands.send({ image: videoEl }); } catch (e) {}
+                    processing = false;
+                }
+                animFrameId = requestAnimationFrame(processLoop);
+            }
+            processLoop();
+        }
+
+        // ગ્લોબલ બટન ફંક્શન્સ
+        window.aisStartApp = async function () {
+            statusEl.innerText = "કેમેરા અને અવાજ શરૂ થઈ રહ્યું છે...";
+            try {
+                if (window.speechSynthesis) {
+                    window.speechSynthesis.resume();
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+                }
+            } catch (e) {}
+
+            try {
+                await startCameraStream();
+                document.getElementById("aisarthak-start").style.display = "none";
+            } catch (err) {
+                statusEl.innerText = "ભૂલ: કૃપા કરીને બ્રાઉઝરમાં કેમેરાની પરવાનગી આપો.";
+            }
+        };
+
+        window.aisSetMode = function (mode) {
+            currentMode = mode;
+            currentGesture = "";
+            [1, 2, 3].forEach(m => {
+                document.getElementById(`ais-btn-m${m}`).classList.toggle("active", m === mode);
+            });
+            kakkoBtn.style.display = (mode === 2) ? "inline-block" : "none";
+            updateGuideContent();
+        };
+
+        window.aisToggleKakko = function () {
+            balvatika2HType = (balvatika2HType === "NUMBERS") ? "KAKKO" : "NUMBERS";
+            kakkoBtn.innerText = (balvatika2HType === "NUMBERS") ? "અંક (૦-૧૦)" : "કક્કો (ક-જ્ઞ)";
+            currentGesture = "";
+        };
+
+        window.aisToggleGuide = function () {
+            guideEl.classList.toggle("open");
+        };
+
+        window.aisSwitchCamera = async function () {
+            facingMode = (facingMode === "user") ? "environment" : "user";
+            try { await startCameraStream(); } catch (e) {}
+        };
+
+        window.aisToggleFullscreen = function () {
+            if (!document.fullscreenElement) {
+                if (rootEl.requestFullscreen) rootEl.requestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        };
+
+        // લેપટોપ કીબોર્ડ શોર્ટકટ્સ (1, 2, 3, K, H, F)
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "1") window.aisSetMode(1);
+            else if (e.key === "2") window.aisSetMode(2);
+            else if (e.key === "3") window.aisSetMode(3);
+            else if ((e.key === "k" || e.key === "K") && currentMode === 2) window.aisToggleKakko();
+            else if (e.key === "h" || e.key === "H") window.aisToggleGuide();
+            else if (e.key === "f" || e.key === "F") window.aisToggleFullscreen();
+        });
+    })();
+    </script>
+</div>
+</body>
+</html>
