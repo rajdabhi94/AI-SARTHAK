@@ -521,9 +521,17 @@
         }
 
         let currentAudio = null;
+        const sharedAudio = new Audio();
         function speakText(text, isSOS) {
             if (isSOS) playSOSSiren();
             if (!text || text.trim() === "") return;
+
+            // Kodular / MIT App Inventor ના નેટિવ TextToSpeech માટે
+            try {
+                if (window.AppInventor && window.AppInventor.setWebViewString) {
+                    window.AppInventor.setWebViewString(text);
+                }
+            } catch (e) {}
 
             const isGuj = /[\u0A80-\u0AFF]/.test(text);
             const langCode = isGuj ? "gu" : "en";
@@ -539,11 +547,21 @@
                 const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=gu&client=tw-ob`;
                 currentAudio = new Audio(url);
                 currentAudio.play().catch(() => {
+            // Android WebView માં speechSynthesis નથી હોતું, એટલે Audio (TTS) વાપરવું
+            if ((!window.speechSynthesis || (isGuj && !guVoice)) && navigator.onLine) {
+                const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=${langCode}&client=tw-ob`;
+                sharedAudio.pause();
+                sharedAudio.src = url;
+                sharedAudio.play().catch(() => {
                     if (window.speechSynthesis) {
                         const utt = new SpeechSynthesisUtterance(gujaratiToDevanagari(text));
                         utt.voice = hiVoice || null;
                         utt.lang = hiVoice ? hiVoice.lang : "hi-IN";
                         utt.rate = 0.88;
+                        const utt = new SpeechSynthesisUtterance(isGuj ? gujaratiToDevanagari(text) : text);
+                        utt.voice = (isGuj && hiVoice) ? hiVoice : null;
+                        utt.lang = isGuj ? (hiVoice ? hiVoice.lang : "hi-IN") : "en-US";
+                        utt.rate = 0.90;
                         window.speechSynthesis.speak(utt);
                     }
                 });
@@ -770,6 +788,7 @@
         window.aisStartApp = async function () {
             statusEl.innerText = "કેમેરા અને અવાજ શરૂ થઈ રહ્યું છે...";
             try {
+                sharedAudio.play().catch(() => {});
                 if (window.speechSynthesis) {
                     window.speechSynthesis.resume();
                     window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
