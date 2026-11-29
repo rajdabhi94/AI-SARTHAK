@@ -348,7 +348,7 @@
         const bottomEl = document.getElementById("aisarthak-bottom");
         const guideEl = document.getElementById("aisarthak-guide");
         const guideBodyEl = document.getElementById("aisarthak-guide-body");
-        const kakkoBtn = document.getElementById("aisarthak-btn-kakko");
+        const kakkoBtn = document.getElementById("ais-btn-kakko");
 
         let currentMode = 1;
         let balvatika2HType = "NUMBERS";
@@ -585,28 +585,55 @@
         }
 
         function updateGuideContent() {
+            const titleEl = guideEl.querySelector("h3");
             if (currentMode === 1) {
-                guideBodyEl.innerHTML = `<ul>
-                    <li><b>[1,1,1,1,1]</b> : Welcome to Our AI SARTHAK Project.</li>
-                    <li><b>[1,0,0,0,0]</b> : Best of luck.</li>
-                    <li><b>[0,1,1,0,0]</b> : મને પાણી જોઈએ છે</li>
-                    <li><b>[1,0,0,1,1]</b> : Help me.</li>
-                    <li><b>[0,0,0,0,0]</b> : થોભો, મહેરબાની કરીને રાહ જુઓ</li>
-                    <li><b>બંને હાથ [1,0,0,1,1]</b> : 🚨 SOS ઇમર્જન્સી એલર્ટ</li>
-                    <li><b>બંને હાથ [1,1,1,1,1]</b> : નમસ્તે / આભાર</li>
-                </ul>`;
+                if (titleEl) titleEl.innerText = "📌 મોડ ૧: દિવ્યાંગ સહાયક ગાઈડ";
+                const list1H = Object.entries(SIGN_1H)
+                    .map(([k, v]) => `<li><b>[${k.split("").join(",")}]</b> : ${v}</li>`)
+                    .join("");
+                const list2H = Object.entries(SIGN_2H)
+                    .map(([k, v]) => {
+                        const [a, b] = k.split("+");
+                        return `<li><b>[${a}]+[${b}]</b> : ${v}</li>`;
+                    })
+                    .join("");
+                guideBodyEl.innerHTML = `
+                    <div style="color:#38bdf8;font-weight:700;margin-bottom:4px;">✋ ૧ હાથના ઈશારા (૩૨ કોડ):</div>
+                    <ul>${list1H}</ul>
+                    <div style="color:#38bdf8;font-weight:700;margin:8px 0 4px 0;">🙌 ૨ હાથના ઈશારા અને SOS:</div>
+                    <ul>
+                        <li><b>[10011]+[10011]</b> : 🚨 SOS ઇમર્જન્સી એલર્ટ</li>
+                        ${list2H}
+                    </ul>`;
             } else if (currentMode === 2) {
-                guideBodyEl.innerHTML = `<ul>
-                    <li><b>૧ હાથ:</b> ૩૨ સામાન્ય સૂચનાઓ / સારી ટેવો</li>
-                    <li><b>૨ હાથ (અંકો):</b> ૦ (મુઠ્ઠી બંધ) થી ૧૦ અંકો</li>
-                    <li><b>૨ હાથ (કક્કો):</b> ઉપર <b>અંક/કક્કો</b> બટનથી બદલો → ક થી જ્ઞ</li>
-                    <li>ઉદા. (0,1)=ક, (0,2)=ખ ... (5,4)=જ્ઞ</li>
-                </ul>`;
+                const subModeTxt = (balvatika2HType === "NUMBERS") ? "અંકો (૦-૧૦)" : "કક્કો (ક-જ્ઞ)";
+                if (titleEl) titleEl.innerText = `📌 મોડ ૨: બાળવાટિકા ગાઈડ (${subModeTxt})`;
+                const listB1H = Object.entries(BALVATIKA_1H)
+                    .map(([k, v]) => `<li><b>[${k.split("").join(",")}]</b> : ${v}</li>`)
+                    .join("");
+                const listNum = Object.entries(BALVATIKA_NUMBERS)
+                    .map(([k, v]) => `<li><b>કુલ ${toGuj(k)} આંગળી</b> : ${v}</li>`)
+                    .join("");
+                const listKakko = Object.entries(BALVATIKA_KAKKO)
+                    .map(([k, v]) => {
+                        const [a, b] = k.split(",");
+                        return `<li><b>(${toGuj(a)}, ${toGuj(b)})</b> : ${v}</li>`;
+                    })
+                    .join("");
+                guideBodyEl.innerHTML = `
+                    <div style="color:#4ade80;font-weight:700;margin-bottom:4px;">✋ ૧ હાથ: ૩૨ સામાન્ય સૂચનાઓ:</div>
+                    <ul>${listB1H}</ul>
+                    <div style="color:#facc15;font-weight:700;margin:8px 0 4px 0;">🙌 ૨ હાથ - અંકો (૦ થી ૧૦):</div>
+                    <ul>${listNum}</ul>
+                    <div style="color:#fb923c;font-weight:700;margin:8px 0 4px 0;">🔤 ૨ હાથ - કક્કો (ઉપર 'અંક/કક્કો' બટનથી ચાલુ કરો):</div>
+                    <ul>${listKakko}</ul>`;
             } else {
+                if (titleEl) titleEl.innerText = "📌 મોડ ૩: ગણિત સરવાળો ગાઈડ";
                 guideBodyEl.innerHTML = `<ul>
                     <li><b>ગણિત મોડ:</b> બે હાથની આંગળીઓનો સરવાળો</li>
-                    <li>ડાબા હાથની આંગળી + જમણા હાથની આંગળી</li>
-                    <li>ઉદા. ૩ આંગળી + ૪ આંગળી = ૭</li>
+                    <li>ડાબા હાથની ખુલ્લી આંગળી + જમણા હાથની ખુલ્લી આંગળી</li>
+                    <li>ઉદા. એક હાથમાં <b>૩ આંગળી</b> + બીજા હાથમાં <b>૪ આંગળી</b> = <b>૭</b></li>
+                    <li>બંને હાથ [1,0,0,1,1] : 🚨 SOS ઇમર્જન્સી એલર્ટ</li>
                 </ul>`;
             }
         }
@@ -797,19 +824,22 @@
             currentMode = mode;
             currentGesture = "";
             [1, 2, 3].forEach(m => {
-                document.getElementById(`ais-btn-m${m}`).classList.toggle("active", m === mode);
+                const btn = document.getElementById(`ais-btn-m${m}`);
+                if (btn) btn.classList.toggle("active", m === mode);
             });
-            kakkoBtn.style.display = (mode === 2) ? "inline-block" : "none";
+            if (kakkoBtn) kakkoBtn.style.display = (mode === 2) ? "inline-block" : "none";
             updateGuideContent();
         };
 
         window.aisToggleKakko = function () {
             balvatika2HType = (balvatika2HType === "NUMBERS") ? "KAKKO" : "NUMBERS";
-            kakkoBtn.innerText = (balvatika2HType === "NUMBERS") ? "અંક (૦-૧૦)" : "કક્કો (ક-જ્ઞ)";
+            if (kakkoBtn) kakkoBtn.innerText = (balvatika2HType === "NUMBERS") ? "અંક (૦-૧૦)" : "કક્કો (ક-જ્ઞ)";
             currentGesture = "";
+            updateGuideContent();
         };
 
         window.aisToggleGuide = function () {
+            updateGuideContent();
             guideEl.classList.toggle("open");
         };
 
