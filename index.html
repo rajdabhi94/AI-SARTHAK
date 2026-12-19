@@ -9,7 +9,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3/drawing_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.js" crossorigin="anonymous"></script>
 </head>
 <body style="margin:0; padding:0; background:#090d16;">
 
@@ -138,18 +137,6 @@
         #ais-fc-title { font-size: 18px; font-weight: 700; color: #38bdf8; }
         #ais-fc-sub { font-size: 13px; font-weight: 700; color: #fde047; }
 
-        /* મોડ ૪ સિંગલ-શોટ ફેસ ફ્રેમ (દરેક સ્ક્રીન સાઈઝમાં બરાબર સમાય) */
-        #ais-face-frame {
-            display: none; position: absolute; inset: 78px 8px 92px 8px; z-index: 15;
-            align-items: center; justify-content: center; flex-direction: column; pointer-events: none;
-        }
-        #ais-face-frame.open { display: flex; }
-        #ais-face-box {
-            width: min(56vw, 44vh, 250px); height: min(64vw, 48vh, 290px);
-            border: 3px dashed #38bdf8; border-radius: 22px;
-            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.25);
-        }
-
         /* SOS પોપઅપ */
         #ais-sos-actions {
             display: none; position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%);
@@ -244,7 +231,6 @@
             .ais-quiz-q { font-size: 14px; }
             #aisarthak-flashcard { top: 64px; right: 8px; width: 136px; padding: 5px; }
             #ais-fc-visual { font-size: 28px; }
-            #ais-face-frame { inset: 64px 8px 62px 8px; }
             #aisarthak-bottom { bottom: 5px; left: 8px; right: 8px; padding: 5px 10px 4px 10px; }
             .ais-output-row { min-height: 20px; }
             #aisarthak-text { font-size: 15px; }
@@ -286,7 +272,6 @@
                 <button id="ais-btn-m1" class="ais-btn active" onclick="aisSetMode(1)">૧. દિવ્યાંગ</button>
                 <button id="ais-btn-m2" class="ais-btn" onclick="aisSetMode(2)">૨. બાળવાટિકા</button>
                 <button id="ais-btn-m3" class="ais-btn" onclick="aisSetMode(3)">૩. ગણિત</button>
-                <button id="ais-btn-m4" class="ais-btn" onclick="aisSetMode(4)">૪. ચહેરો</button>
                 <button id="ais-btn-rep" class="ais-btn teal" onclick="aisOpenModal('report')">📊 રિપોર્ટ</button>
                 <button id="ais-btn-set" class="ais-btn" onclick="aisOpenModal('settings')">⚙️ સેટિંગ</button>
                 <button id="ais-btn-gui" class="ais-btn" onclick="aisOpenModal('guide')">ગાઈડ</button>
@@ -312,11 +297,6 @@
         <div id="ais-fc-title">ક</div>
         <div id="ais-fc-visual">🪷</div>
         <div id="ais-fc-sub">કમળ</div>
-    </div>
-
-    <!-- મોડ ૪ ફેસ સ્કેન ફ્રેમ -->
-    <div id="ais-face-frame">
-        <div id="ais-face-box"></div>
     </div>
 
     <div id="ais-sos-actions">
@@ -418,26 +398,23 @@
 
             const UI_MAP = {
                 gu: {
-                    m: ["૧. દિવ્યાંગ", "૨. બાળવાટિકા", "૩. ગણિત", "૪. ચહેરો"],
+                    m: ["૧. દિવ્યાંગ", "૨. બાળવાટિકા", "૩. ગણિત"],
                     rep: "📊 રિપોર્ટ", set: "⚙️ સેટિંગ", gui: "ગાઈડ", nextQ: "નવો પ્રશ્ન",
                     idle: "કેમેરા સામે હાથ રાખીને ઈશારો કરો...",
-                    faceWait: "બોક્સમાં ચહેરો રાખી '📸 ચહેરો સ્કેન કરો' બટન દબાવો",
                     quizDrop: "✋ ફરી સ્કેન માટે હાથ નીચે લઈ ફરી બતાવો",
                     tens: "દશક", ones: "એકમ", lh: "ડાબો", rh: "જમણો"
                 },
                 hi: {
-                    m: ["१. दिव्यांग", "२. बालवाटिका", "३. गणित", "४. चेहरा"],
+                    m: ["१. दिव्यांग", "२. बालवाटिका", "३. गणित"],
                     rep: "📊 रिपोर्ट", set: "⚙️ सेटिंग", gui: "गाइड", nextQ: "नया प्रश्न",
                     idle: "कैमरे के सामने हाथ रखकर इशारा करें...",
-                    faceWait: "बॉक्स में चेहरा रखकर '📸 चेहरा स्कैन करें' दबाएँ",
                     quizDrop: "✋ दोबारा स्कैन के लिए हाथ नीचे करके दिखाएँ",
                     tens: "दहाई", ones: "इकाई", lh: "बायाँ", rh: "दायाँ"
                 },
                 en: {
-                    m: ["1. Divyang", "2. Balvatika", "3. Maths", "4. Face"],
+                    m: ["1. Divyang", "2. Balvatika", "3. Maths"],
                     rep: "📊 Report", set: "⚙️ Settings", gui: "Guide", nextQ: "New Question",
                     idle: "Show your hand in front of the camera...",
-                    faceWait: "Align face in box & click '📸 Scan Face'",
                     quizDrop: "✋ Lower hand & raise again to re-scan",
                     tens: "Tens", ones: "Ones", lh: "Left", rh: "Right"
                 }
@@ -472,7 +449,6 @@
             let quizObj = { q: "", type: "EXACT", ans: 0, hint: "" }, quizScore = 0, quizTotal = 0;
             let quizHandLocked = false, quizNoHandSince = 0, quizQuestionScored = false, quizLockedGesture = "";
 
-            let faceScanPending = false, faceLocked = null;
             let facingMode = "user", activeStream = null, animFrameId = null;
             let currentGesture = "", gestureStartTime = performance.now(), lastSeenTime = performance.now();
             let lastSpoken = "", lastSpeakTime = 0, lastSOSSentAt = 0, frameCounter = 0, wristHist = [], lastDynamicAt = 0;
@@ -741,11 +717,19 @@
                 if (isSOS) playSOSSiren();
                 if (!text || !text.trim()) return;
                 const clean = text.trim();
-                try { if (window.AppInventor && window.AppInventor.setWebViewString) window.AppInventor.setWebViewString(clean); } catch (e) { }
+                const isGuj = /[\u0A80-\u0AFF]/.test(clean), isHi = /[\u0900-\u097F]/.test(clean);
+                const lc = isGuj ? "gu" : (isHi ? "hi" : "en");
+                const hasAppBridge = !!(window.AppInventor && window.AppInventor.setWebViewString);
+
                 sharedAudio.pause(); sharedAudio.src = `audio_cache/${md5(clean)}.mp3`;
                 sharedAudio.play().catch(() => {
-                    const isGuj = /[\u0A80-\u0AFF]/.test(clean), isHi = /[\u0900-\u097F]/.test(clean);
-                    const lc = isGuj ? "gu" : (isHi ? "hi" : "en");
+                    if (hasAppBridge) {
+                        try {
+                            window.AppInventor.setWebViewString("");
+                            window.AppInventor.setWebViewString(`TTS|${lc}|${clean}`);
+                        } catch (e) { }
+                        return;
+                    }
                     if (window.speechSynthesis) window.speechSynthesis.cancel();
                     const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
                     const guV = voices.find(v => v.lang.toLowerCase().startsWith("gu")), hiV = voices.find(v => v.lang.toLowerCase().startsWith("hi"));
@@ -868,95 +852,15 @@
                 return (avg >= 3.5 && (Math.max(...xs) - Math.min(...xs)) >= 0.09 && rev >= 2) ? "👋 આવજો! ફરી મળીશું (Bye-Bye)" : "";
             }
 
-            // ૬. MediaPipe FaceMesh (માત્ર બટન સ્કેન!) + Hands
-            function analyzeFaceMesh(lm, lang) {
-                const l = lang || settings.lang || "gu";
-                const fd = (a, b) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y);
-                const fw = Math.max(fd(234, 454), 1e-5), fh = Math.max(fd(10, 152), 1e-5);
-                const avgEar = (fd(159, 145) / Math.max(fd(33, 133), 1e-5) + fd(386, 374) / Math.max(fd(362, 263), 1e-5)) * 0.5;
-                const mh = fd(13, 14), mw = Math.max(fd(61, 291), 1e-5), mouthOpen = (mh / fh) > 0.125 && (mh / mw) > 0.42;
-                const cornerLift = ((lm[0].y + lm[17].y) * 0.5 - (lm[61].y + lm[291].y) * 0.5) / fh;
-                const browEye = (fd(105, 159) + fd(334, 386)) * 0.5 / fh;
-
-                let emoKey = "norm";
-                if ((mw / fw) > 0.44 || cornerLift > 0.012) emoKey = "happy";
-                else if (mouthOpen && browEye > 0.078) emoKey = "surp";
-                else if (browEye < 0.056 && cornerLift < -0.008) emoKey = "sad";
-
-                const emoTxt = {
-                    happy: { gu: "😊 ખુશ (Happy)", en: "😊 Happy", hi: "😊 खुश (Happy)" }[l],
-                    surp: { gu: "😲 આશ્ચર્ય (Surprised)", en: "😲 Surprised", hi: "😲 आश्चर्य (Surprised)" }[l],
-                    sad: { gu: "😟 દુઃખ / ચિંતા (Sad/Pain)", en: "😟 Sad / Pain", hi: "😟 दुःख / दर्द (Sad)" }[l],
-                    norm: { gu: "😐 શાંત (Normal)", en: "😐 Normal / Calm", hi: "😐 सामान्य (Normal)" }[l]
-                }[emoKey];
-                const emoSp = {
-                    happy: { gu: "ખુશ", en: "Happy", hi: "खुश" }[l],
-                    surp: { gu: "આશ્ચર્ય", en: "Surprised", hi: "आश्चर्य" }[l],
-                    sad: { gu: "દુઃખ / ચિંતા", en: "Sad / Pain", hi: "दुःख / दर्द" }[l],
-                    norm: { gu: "શાંત", en: "Normal / Calm", hi: "सामान्य" }[l]
-                }[emoKey];
-
-                if (avgEar < 0.19) {
-                    const msg = { gu: "👁️ આંખ બંધ: કૃપા કરીને ધ્યાન આપો / મદદ કરો!", en: "👁️ Eye Assist: Please help me!", hi: "👁️ आँख बंद: कृपया मदद करें!" }[l];
-                    return { disp: msg, sp: msg.split(": ")[1] };
-                }
-                if (mouthOpen) {
-                    const msg = { gu: "😮 મોં ખુલ્લું: મને પાણી અથવા દવા જોઈએ છે", en: "😮 Mouth Open: I need water or medicine.", hi: "😮 मुँह खुला: मुझे पानी या दवाई चाहिए।" }[l];
-                    return { disp: msg, sp: msg.split(": ")[1] };
-                }
-                const nx = (lm[1].x - lm[234].x) / fw;
-                if (nx < 0.36 || nx > 0.64) {
-                    const msg = { gu: "🙇 માથું નમાવ્યું: મને મદદ / આરામ જોઈએ છે", en: "🙇 Head Tilt: I need help or rest.", hi: "🙇 सिर झुकाया: मुझे मदद या आराम चाहिए।" }[l];
-                    return { disp: msg, sp: msg.split(": ")[1] };
-                }
-                const prefix = { gu: "સ્કેન કરેલ ચહેરાનો ભાવ: ", en: "Scanned Emotion: ", hi: "स्कैन भाव: " }[l];
-                return { disp: prefix + emoTxt, sp: emoSp };
-            }
-
+            // ૬. MediaPipe Hands
             let hands = null;
             if (typeof Hands !== "undefined") {
                 hands = new Hands({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/${f}` });
                 hands.setOptions({ maxNumHands: 4, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
             }
-            let faceMesh = null;
-            if (typeof FaceMesh !== "undefined") {
-                faceMesh = new FaceMesh({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/${f}` });
-                faceMesh.setOptions({ maxNumFaces: 3, refineLandmarks: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
-                faceMesh.onResults((fRes) => {
-                    if (currentMode !== 4) return;
-                    canvasEl.width = videoEl.videoWidth || 1280; canvasEl.height = videoEl.videoHeight || 720;
-                    const w = canvasEl.width, h = canvasEl.height;
-                    ctx.save(); ctx.clearRect(0, 0, w, h);
-                    if (facingMode === "user") { ctx.translate(w, 0); ctx.scale(-1, 1); }
-                    ctx.drawImage(fRes.image, 0, 0, w, h);
-                    if (faceScanPending) {
-                        faceScanPending = false;
-                        const flist = fRes.multiFaceLandmarks || [];
-                        if (flist.length > 0) {
-                            let best = flist[0], bs = -1;
-                            flist.forEach(f => {
-                                const d = Math.hypot(f[1].x - 0.5, f[1].y - 0.5), fw = Math.abs(f[454].x - f[234].x);
-                                const sc = fw / (d + 0.15); if (sc > bs) { bs = sc; best = f; }
-                            });
-                            if (typeof FACEMESH_TESSELATION !== "undefined") drawConnectors(ctx, best, FACEMESH_TESSELATION, { color: "rgba(56,189,248,0.5)", lineWidth: 1 });
-                            const resF = analyzeFaceMesh(best, settings.lang);
-                            faceLocked = resF.disp;
-                            speakText(resF.sp, false);
-                        } else {
-                            faceLocked = settings.lang === "en" ? "Face not clear — keep face inside box!" : (settings.lang === "hi" ? "चेहरा साफ़ नहीं — बॉक्स में रखें!" : "ચહેરો સ્પષ્ટ દેખાતો નથી — બોક્સમાં રાખો!");
-                        }
-                        syncSubUI();
-                    }
-                    ctx.restore();
-                    const uiL = UI_MAP[settings.lang] || UI_MAP.gu;
-                    textEl.innerText = faceLocked || uiL.faceWait;
-                    textEl.className = faceLocked ? "" : "idle"; pctEl.innerText = ""; fillEl.style.width = "0%";
-                });
-            }
 
             if (hands) {
                 hands.onResults((results) => {
-                    if (currentMode === 4) return;
                     canvasEl.width = videoEl.videoWidth || 1280; canvasEl.height = videoEl.videoHeight || 720;
                     const w = canvasEl.width, h = canvasEl.height;
                     ctx.save(); ctx.clearRect(0, 0, w, h);
@@ -1153,7 +1057,7 @@
                 async function loop() {
                     if (videoEl.readyState >= 2 && !busy) {
                         busy = true;
-                        try { if (currentMode === 4 && faceMesh) await faceMesh.send({ image: videoEl }); else if (hands) await hands.send({ image: videoEl }); } catch (e) { }
+                        try { if (hands) await hands.send({ image: videoEl }); } catch (e) { }
                         busy = false;
                     }
                     animFrameId = requestAnimationFrame(loop);
@@ -1168,7 +1072,6 @@
                 if (br) br.innerText = uiL.rep; if (bs) bs.innerText = uiL.set; if (bg) bg.innerText = uiL.gui; if (bn) bn.innerText = uiL.nextQ;
 
                 quizBoxEl.classList.toggle("open", currentMode === 3 && MATH_SUBS[mathIdx] === "QUIZ");
-                document.getElementById("ais-face-frame").classList.toggle("open", currentMode === 4);
                 if (currentMode !== 2) flashEl.classList.remove("open");
 
                 if (currentMode === 1) {
@@ -1190,22 +1093,15 @@
                     if (qc) qc.innerHTML = ql.map((c, ci) =>
                         `<button class="ais-subbtn ${ci===quizCatIdx?'active-g':''}" style="padding:2px 8px;font-size:11px;" onclick="aisSetQuizCat(${ci})">${c}</button>`
                     ).join("");
-                } else {
-                    const btnTxt = L === "en" ? (faceLocked ? "📸 Scan Again" : "📸 Scan Face") : (L === "hi" ? (faceLocked ? "📸 फिर स्कैन करें" : "📸 चेहरा स्कैन करें") : (faceLocked ? "📸 ફરી સ્કેન કરો" : "📸 ચહેરો સ્કેન કરો"));
-                    const tipTxt = L === "en" ? "Align face in box & click Scan" : (L === "hi" ? "बॉक्स में चेहरा रखकर बटन दबाएँ" : "બોક્સમાં ચહેરો રાખી બટન દબાવો");
-                    subbarEl.innerHTML = `<button class="ais-btn green" onclick="aisScanFaceNow()">${btnTxt}</button> <span style="font-size:11.5px;color:#bae6fd;font-weight:700;white-space:nowrap;">${tipTxt}</span>`;
                 }
 
                 // ડાયનેમિક ટોપ/બોટમ જગ્યા ગોઠવણ (કોઈપણ સ્ક્રીન સાઈઝમાં ઓવરલેપ અટકાવવા)
                 const tbEl = document.getElementById("aisarthak-topbar");
                 const tbH = tbEl ? tbEl.offsetHeight : 82;
-                const btH = bottomEl ? bottomEl.offsetHeight : 64;
                 quizBoxEl.style.top = (tbH + 6) + "px";
                 flashEl.style.top = (tbH + 6) + "px";
-                const ffEl = document.getElementById("ais-face-frame");
-                if (ffEl) { ffEl.style.top = (tbH + 4) + "px"; ffEl.style.bottom = (btH + 10) + "px"; }
-                if (!currentGesture && !(currentMode === 4 && faceLocked)) {
-                    textEl.innerText = currentMode === 4 ? uiL.faceWait : uiL.idle;
+                if (!currentGesture) {
+                    textEl.innerText = uiL.idle;
                     textEl.className = "idle";
                 }
             }
@@ -1216,14 +1112,13 @@
                 try { sharedAudio.play().catch(() => { }); if (window.speechSynthesis) { window.speechSynthesis.resume(); window.speechSynthesis.speak(new SpeechSynthesisUtterance("")); } await startCameraStream(); document.getElementById("aisarthak-start").style.display = "none"; syncSubUI(); }
                 catch (e) { statusEl.innerText = "ભૂલ: કૃપા કરીને બ્રાઉઝરમાં કેમેરાની પરવાનગી આપો."; }
             };
-            window.aisSetMode = (m) => { currentMode = m; currentGesture = ""; quizHandLocked = false; if (m === 4) faceLocked = null; [1,2,3,4].forEach(x => document.getElementById(`ais-btn-m${x}`)?.classList.toggle("active", x===m)); syncSubUI(); };
+            window.aisSetMode = (m) => { if (m < 1 || m > 3) return; currentMode = m; currentGesture = ""; quizHandLocked = false; [1,2,3].forEach(x => document.getElementById(`ais-btn-m${x}`)?.classList.toggle("active", x===m)); syncSubUI(); };
             window.aisSetDivSub = (s) => { divyangSub = s; currentGesture = ""; syncSubUI(); };
             window.aisSelectBalSub = (i) => { balvatikaIdx = i; currentGesture = ""; syncSubUI(); };
             window.aisToggleFlash = () => { showFlashcard = !showFlashcard; syncSubUI(); };
             window.aisSelectMathSub = (i) => { mathIdx = i; currentGesture = ""; if (MATH_SUBS[i] === "QUIZ") generateNewQuiz(); syncSubUI(); };
             window.aisSetQuizCat = (c) => { quizCatIdx = c; generateNewQuiz(); syncSubUI(); };
             window.aisNewQuiz = () => { generateNewQuiz(); currentGesture = ""; };
-            window.aisScanFaceNow = () => { currentMode = 4; faceScanPending = true; };
 
             window.aisSetLang = function (nl) {
                 settings.lang = nl;
@@ -1261,12 +1156,9 @@
                             const bs = l === "en" ? BAL_1H_EN : (l === "hi" ? BAL_1H_HI : BAL_1H_GU);
                             gBody.innerHTML = "<ul>" + Object.entries(bs).map(([k, v]) => `<li><b>[${k.split("").join(",")}]</b> : ${v}</li>`).join("") + "</ul>";
                         }
-                    } else if (currentMode === 3) {
+                    } else {
                         gTitle.innerText = l === "en" ? "📌 Mode 3: Maths & 0-99 Quiz" : (l === "hi" ? "📌 मोड ३: गणित और 0-99 क्विज़" : "📌 મોડ ૩: ગણિત અને ૦-૯૯ અબેકસ ક્વિઝ ગાઈડ");
                         gBody.innerHTML = `<ul style='line-height:1.6;'><li><b>+, -, ×, Cmp:</b> Left & Right hand (0-5).</li><li><b>Odd/Even (0-99):</b> Abacus hands speak Odd/Even.</li><li><b>Quiz (0-99):</b> Answer once per hand-raise; lower hands to scan again, click <b>New Question</b> for next!</li></ul>`;
-                    } else {
-                        gTitle.innerText = l === "en" ? "📌 Mode 4: Face Scan Guide" : (l === "hi" ? "📌 मोड ४: चेहरा स्कैन गाइड" : "📌 મોડ ૪: ચહેરો સ્કેન ગાઈડ");
-                        gBody.innerHTML = `<p>બોક્સમાં ચહેરો રાખી <b>📸 ચહેરો સ્કેન કરો</b> બટન દબાવો એટલે ભાવ (ખુશ/દુઃખ), આંખ બંધ (મદદ) કે મોં ખુલ્લું (પાણી) ૧ વખત સ્કેન થશે.</p>`;
                     }
                     document.getElementById("aisarthak-guide").classList.add("open");
                 } else if (kind === "settings") {
@@ -1317,8 +1209,7 @@
 
             document.addEventListener("keydown", (e) => {
                 if (document.activeElement && document.activeElement.tagName === "INPUT") return;
-                if ("1234".includes(e.key)) window.aisSetMode(Number(e.key));
-                else if (e.key === " " && currentMode === 4) window.aisScanFaceNow();
+                if ("123".includes(e.key)) window.aisSetMode(Number(e.key));
                 else if (e.key === "g" || e.key === "G") window.aisSetLang("gu");
                 else if (e.key === "h" || e.key === "H") window.aisSetLang("hi");
                 else if (e.key === "e" || e.key === "E") window.aisSetLang("en");
