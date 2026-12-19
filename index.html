@@ -341,6 +341,7 @@
             <div class="ais-field" style="grid-column:1/-1;"><label>વાલી/શિક્ષક ફોન નંબર (+91 સાથે):</label><input id="set-phone" type="text" placeholder="+9198XXXXXXXX"></div>
 
             <div class="ais-toggle-box"><input id="set-en-loc" type="checkbox"> <label for="set-en-loc">📍 મેસેજમાં GPS લોકેશન લિંક મોકલો (ON / OFF)</label></div>
+            <div class="ais-field" style="grid-column:1/-1;"><label>સ્થળ / સરનામું (GPS ન મળે ત્યારે ફોલબેક):</label><input id="set-loc-txt" type="text" placeholder="શાળા અથવા ઘરનું સરનામું"></div>
         </div>
         <hr style="border-color:#334155;margin:12px 0;">
         <div class="ais-form-grid">
@@ -424,7 +425,8 @@
             const DEFAULT_SETTINGS = {
                 studentName: "હેમાંશી ઢીલા", lang: "gu", holdSec: 2.0, holdV2Migrated: true, lowLightBoost: true,
                 enWA: false, enTG: false, enSMS: false, enLoc: false,
-                phone: "", whatsapp: "", tgToken: "", tgChatId: "", custom1H: {}
+                phone: "", whatsapp: "", tgToken: "", tgChatId: "",
+                customLoc: "શ્રી રંઘોળા પ્રાથમિક કન્યા શાળા, તા.ઉમરાળા, જિ.ભાવનગર", custom1H: {}
             };
             let settings = Object.assign({}, DEFAULT_SETTINGS);
             try {
@@ -445,9 +447,15 @@
             try { const rp = localStorage.getItem("ai_sarthak_progress_v2"); if (rp) progressLogs = JSON.parse(rp); } catch (e) { }
 
             let lastGPS = null;
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(p => { lastGPS = { lat: p.coords.latitude.toFixed(6), lon: p.coords.longitude.toFixed(6) }; }, () => { }, { timeout: 6000 });
+            function refreshGPS() {
+                if (!navigator.geolocation) return;
+                navigator.geolocation.getCurrentPosition(
+                    p => { lastGPS = { lat: p.coords.latitude.toFixed(6), lon: p.coords.longitude.toFixed(6) }; },
+                    () => { },
+                    { enableHighAccuracy: true, maximumAge: 60000, timeout: 6000 }
+                );
             }
+            refreshGPS();
 
             let currentMode = 1, divyangSub = 0;
             const BALVATIKA_SUBS = ["NUMBERS", "ABACUS", "KAKKO"];
@@ -763,9 +771,19 @@
                 const now = performance.now();
                 if ((now - lastSOSSentAt) < 25000) return;
                 lastSOSSentAt = now;
+                refreshGPS();
 
-                const locTxt = (settings.enLoc && lastGPS) ? `\n📍 લોકેશન: https://maps.google.com/?q=${lastGPS.lat},${lastGPS.lon}` : "";
-                const msg = `🚨 EMERGENCY SOS - AI સાર્થક!\nવિદ્યાર્થી: ${settings.studentName}\nતાત્કાલિક મદદની જરૂર છે! (SOS ૫ સેકન્ડ)${locTxt}`;
+                let locTxt = "";
+                if (settings.enLoc) {
+                    if (lastGPS) {
+                        locTxt = `\n📍 લાઈવ GPS લોકેશન: https://maps.google.com/?q=${lastGPS.lat},${lastGPS.lon}`;
+                    } else {
+                        const cl = (settings.customLoc || "").trim();
+                        if (cl) locTxt = cl.startsWith("http") ? `\n📍 લોકેશન: ${cl}` : `\n📍 સ્થળ: ${cl}\nMaps: https://maps.google.com/?q=${encodeURIComponent(cl)}`;
+                    }
+                }
+                const nowStr = new Date().toLocaleString("en-IN");
+                const msg = `🚨 EMERGENCY SOS ALERT - AI સાર્થક!\nવિદ્યાર્થી: ${settings.studentName}\nસમય: ${nowStr}\nસંદેશ: તાત્કાલિક મદદની જરૂર છે!${locTxt}`;
                 let statusMsg = "🚨 SOS સાયરન વાગ્યું!";
 
                 if (settings.enSMS && settings.phone) {
@@ -1160,6 +1178,7 @@
             // ૮. જાહેર ફંક્શન્સ
             window.aisStartApp = async function () {
                 statusEl.innerText = "કેમેરા અને AI મોડેલ લોડ થઈ રહ્યા છે...";
+                refreshGPS();
                 try { sharedAudio.play().catch(() => { }); if (window.speechSynthesis) { window.speechSynthesis.resume(); window.speechSynthesis.speak(new SpeechSynthesisUtterance("")); } await startCameraStream(); document.getElementById("aisarthak-start").style.display = "none"; syncSubUI(); }
                 catch (e) { statusEl.innerText = "ભૂલ: કૃપા કરીને બ્રાઉઝરમાં કેમેરાની પરવાનગી આપો."; }
             };
@@ -1235,6 +1254,7 @@
                     document.getElementById("set-en-tg").checked = !!settings.enTG; document.getElementById("set-tg-tok").value = settings.tgToken; document.getElementById("set-tg-id").value = settings.tgChatId;
                     document.getElementById("set-en-sms").checked = !!settings.enSMS; document.getElementById("set-phone").value = settings.phone;
                     document.getElementById("set-en-loc").checked = !!settings.enLoc;
+                    document.getElementById("set-loc-txt").value = settings.customLoc || "";
                     const sel = document.getElementById("set-custom-code");
                     if (!sel.options.length) Object.keys(SIGN_1H).forEach(k => { const o = document.createElement("option"); o.value = k.split("").join(","); o.text = `[${o.value}]`; sel.appendChild(o); });
                     window.aisLoadCustomCode();
@@ -1256,6 +1276,7 @@
                 settings.enTG = document.getElementById("set-en-tg").checked; settings.tgToken = document.getElementById("set-tg-tok").value.trim(); settings.tgChatId = document.getElementById("set-tg-id").value.trim();
                 settings.enSMS = document.getElementById("set-en-sms").checked; settings.phone = document.getElementById("set-phone").value.trim();
                 settings.enLoc = document.getElementById("set-en-loc").checked;
+                settings.customLoc = document.getElementById("set-loc-txt").value.trim();
                 const cv = document.getElementById("set-custom-code").value, cval = document.getElementById("set-custom-val").value.trim();
                 if (cval && cval !== SIGN_1H[cv.replace(/,/g, "")]) settings.custom1H[cv] = cval; else delete settings.custom1H[cv];
                 window.aisSetLang(document.getElementById("set-lang").value);
